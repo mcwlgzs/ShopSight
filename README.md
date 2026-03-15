@@ -1,6 +1,10 @@
 # ShopSight — 多Agent电商智能分析平台
 
-> 本项目是作者在学习多Agent系统时的参考学习项目，参考了 [MiroFish](https://github.com/666ghj/MiroFish) 的设计理念，实现了一个面向电商领域的多Agent智能分析系统。
+> ⚠️ **重要声明**：本项目是作者在学习多Agent系统时的**参考学习项目**，仅供学习交流使用，**严禁任何形式的商业使用**。
+> 
+> 本项目参考了 [MiroFish](https://github.com/666ghj/MiroFish) 的设计理念，实现了一个面向电商领域的多Agent智能分析系统。
+>
+> 如需商业使用，请联系原项目作者获得授权。
 
 ---
 
@@ -541,4 +545,19 @@ docker compose down
 
 ## License
 
-MIT
+**版权所有 © 2024 ShopSight 作者保留所有权利**
+
+本项目为**学习参考项目**，仅供个人学习研究使用，**严禁以下行为**：
+
+- ❌ 任何形式的商业使用
+- ❌ 用于任何商业产品或服务
+- ❌ 二次开发后作为商业产品发布
+- ❌ 未授权的复制、传播、分发
+
+如需商业授权使用，请联系原项目作者。
+
+---
+
+**参考项目 License**：
+- [MiroFish](https://github.com/666ghj/MiroFish) - MIT License
+- [BettaFish](https://github.com/666ghj/BettaFish) - MIT License
