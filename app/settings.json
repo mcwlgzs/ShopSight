@@ -1,0 +1,19 @@
+{
+  "insight_api_key": "sk-mock",
+  "insight_base_url": "https://api.openai.com/v1",
+  "insight_model": "gpt-4o-mini",
+  "media_api_key": "sk-mock",
+  "media_base_url": "https://api.openai.com/v1",
+  "media_model": "gpt-4o-mini",
+  "query_api_key": "sk-mock",
+  "query_base_url": "https://api.openai.com/v1",
+  "query_model": "gpt-4o-mini",
+  "report_api_key": "sk-mock",
+  "report_base_url": "https://api.openai.com/v1",
+  "report_model": "gpt-4o-mini",
+  "qdrant_url": "http://qdrant:6333",
+  "neo4j_uri": "bolt://neo4j:7687",
+  "neo4j_user": "neo4j",
+  "neo4j_password": "shopsight",
+  "theme": "dark"
+}

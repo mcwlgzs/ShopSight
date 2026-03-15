@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopSight - 多Agent电商智能分析平台</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a1a;--surface:#111128;--surface2:#171738;--card:#1a1a40;
+  --accent:#7c5cfc;--accent2:#a78bfa;--accent3:#22d3ee;--accent4:#34d399;
+  --text:#eaeaef;--text2:#8888a8;--text3:#555570;
+  --danger:#f87171;--warn:#fbbf24;
+  --border:rgba(124,92,252,.15);
+  --glow:0 0 30px rgba(124,92,252,.15);
+  --glow-accent:0 0 20px rgba(124,92,252,.3);
+  --radius:14px;--radius-sm:10px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;
+  line-height:1.6}
+::selection{background:rgba(124,92,252,.3)}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--text3);border-radius:3px}
+
+.bg-effects{position:fixed;inset:0;pointer-events:none;z-index:0}
+.bg-grid{position:absolute;inset:0;
+  background-image:linear-gradient(rgba(124,92,252,.04) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(124,92,252,.04) 1px,transparent 1px);
+  background-size:50px 50px}
+.bg-orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.15}
+.bg-orb.o1{width:600px;height:600px;background:#7c5cfc;top:-200px;left:-100px}
+.bg-orb.o2{width:500px;height:500px;background:#22d3ee;bottom:-200px;right:-100px}
+.bg-orb.o3{width:300px;height:300px;background:#a78bfa;top:50%;left:50%;transform:translate(-50%,-50%)}
+
+.layout{position:relative;z-index:1;display:flex;min-height:100vh}
+.sidebar{width:280px;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;flex-shrink:0;
+  transition:transform .3s}
+.sidebar-header{padding:1.2rem;border-bottom:1px solid var(--border)}
+.sidebar-logo{display:flex;align-items:center;gap:.6rem}
+.sidebar-logo .icon{width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),#5a3fe0);
+  display:flex;align-items:center;justify-content:center;font-size:1.1rem;
+  box-shadow:var(--glow-accent)}
+.sidebar-logo h1{font-size:1.15rem;font-weight:700;
+  background:linear-gradient(135deg,var(--accent2),var(--accent3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sidebar-logo small{display:block;font-size:.7rem;color:var(--text2);
+  -webkit-text-fill-color:var(--text2);font-weight:400}
+.new-btn{margin:1rem 1.2rem;padding:.7rem;border-radius:var(--radius-sm);
+  background:linear-gradient(135deg,var(--accent),#5a3fe0);color:#fff;
+  border:none;font-size:.9rem;font-weight:600;cursor:pointer;
+  transition:all .2s;display:flex;align-items:center;justify-content:center;gap:.5rem}
+.new-btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(124,92,252,.4)}
+.history-list{flex:1;overflow-y:auto;padding:.5rem}
+.history-item{padding:.6rem 1rem;border-radius:var(--radius-sm);cursor:pointer;
+  transition:all .15s;font-size:.85rem;color:var(--text2);
+  display:flex;align-items:center;gap:.5rem;margin-bottom:2px}
+.history-item:hover{background:rgba(124,92,252,.08);color:var(--text)}
+.history-item.active{background:rgba(124,92,252,.15);color:var(--accent2)}
+.history-item .h-icon{font-size:.9rem;flex-shrink:0}
+.history-item .h-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.history-item .h-time{font-size:.7rem;color:var(--text3);margin-left:auto;flex-shrink:0}
+.sidebar-footer{padding:1rem 1.2rem;border-top:1px solid var(--border);
+  font-size:.7rem;color:var(--text3);text-align:center}
+
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top-bar{height:50px;border-bottom:1px solid var(--border);padding:0 1.5rem;
+  display:flex;align-items:center;gap:1rem;background:rgba(17,17,40,.8);
+  backdrop-filter:blur(10px);flex-shrink:0}
+.menu-btn{display:none;background:none;border:none;color:var(--text);font-size:1.2rem;cursor:pointer}
+.top-bar .status-badge{font-size:.75rem;padding:.2rem .7rem;border-radius:20px;
+  border:1px solid var(--accent3);color:var(--accent3)}
+
+.content{flex:1;overflow-y:auto;padding:2rem;display:flex;flex-direction:column;align-items:center}
+.content-inner{width:100%;max-width:860px}
+
+.hero{text-align:center;padding:3rem 0 2rem}
+.hero h2{font-size:2rem;font-weight:800;
+  background:linear-gradient(135deg,var(--accent2),var(--accent3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:var(--text2);margin-top:.5rem;font-size:1rem}
+.hero-tags{display:flex;gap:.5rem;justify-content:center;margin-top:1.2rem;flex-wrap:wrap}
+.hero-tag{background:var(--surface2);border:1px solid var(--border);
+  padding:.3rem .8rem;border-radius:20px;font-size:.75rem;color:var(--accent2);
+  display:flex;align-items:center;gap:.3rem}
+.hero-tag .dot{width:6px;height:6px;border-radius:50%;background:var(--accent4)}
+
+.search-box{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:1.2rem 1.5rem;margin-bottom:2rem;
+  box-shadow:var(--glow);transition:border-color .2s}
+.search-box:focus-within{border-color:var(--accent)}
+.search-row{display:flex;gap:.8rem}
+.search-row input{flex:1;background:var(--surface2);border:1px solid rgba(255,255,255,.06);
+  border-radius:var(--radius-sm);padding:.9rem 1.2rem;color:var(--text);font-size:1rem;
+  outline:none;transition:border .2s}
+.search-row input:focus{border-color:var(--accent)}
+.search-row input::placeholder{color:var(--text3)}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#5a3fe0);color:#fff;
+  border:none;border-radius:var(--radius-sm);padding:.9rem 1.8rem;font-size:.95rem;
+  font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap;
+  display:flex;align-items:center;gap:.5rem}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(124,92,252,.4)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-primary svg{width:18px;height:18px}
+.examples{margin-top:.8rem;display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
+.examples span{font-size:.8rem;color:var(--text3)}
+.ex-chip{background:rgba(124,92,252,.08);border:1px solid rgba(124,92,252,.15);
+  padding:.25rem .7rem;border-radius:8px;font-size:.8rem;color:var(--accent2);
+  cursor:pointer;transition:all .15s}
+.ex-chip:hover{background:rgba(124,92,252,.2);border-color:var(--accent)}
+
+.agent-panel{display:none;margin-bottom:2rem}
+.agent-title{font-size:.9rem;font-weight:600;color:var(--text2);margin-bottom:1rem;
+  display:flex;align-items:center;gap:.5rem}
+.agent-title .spinner{width:14px;height:14px;border:2px solid transparent;
+  border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.agent-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem}
+.agent-card{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:1.2rem;position:relative;overflow:hidden;
+  transition:all .3s}
+.agent-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--text3);transition:background .3s}
+.agent-card.running::before{background:var(--accent);animation:bar-pulse 1.5s ease infinite}
+.agent-card.done::before{background:var(--accent4)}
+.agent-card.fail::before{background:var(--danger)}
+@keyframes bar-pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.agent-card .a-icon{font-size:1.6rem;margin-bottom:.5rem}
+.agent-card .a-name{font-size:.9rem;font-weight:600;color:var(--text)}
+.agent-card .a-desc{font-size:.75rem;color:var(--text2);margin-top:.2rem}
+.agent-card .a-status{font-size:.75rem;margin-top:.6rem;padding:.2rem .6rem;
+  border-radius:6px;display:inline-block}
+.agent-card.idle .a-status{background:rgba(85,85,112,.2);color:var(--text3)}
+.agent-card.running .a-status{background:rgba(124,92,252,.15);color:var(--accent2)}
+.agent-card.done .a-status{background:rgba(52,211,153,.15);color:var(--accent4)}
+.agent-card.fail .a-status{background:rgba(248,113,113,.15);color:var(--danger)}
+
+.forum-bar{display:none;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:1rem 1.5rem;margin-bottom:1rem;
+  font-size:.85rem;color:var(--text2);display:none;align-items:center;gap:.8rem}
+.forum-bar .f-icon{font-size:1.2rem}
+.forum-bar.visible{display:flex}
+
+.report-section{display:none;margin-bottom:2rem}
+.report-card{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);overflow:hidden}
+.report-head{padding:1rem 1.5rem;border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center}
+.report-head h3{font-size:1rem;font-weight:600;color:var(--accent2);
+  display:flex;align-items:center;gap:.5rem}
+.report-head h3 span{font-size:1.1rem}
+.btn-sm{background:var(--surface2);border:1px solid var(--border);color:var(--text2);
+  padding:.4rem 1rem;border-radius:8px;font-size:.8rem;cursor:pointer;transition:all .15s}
+.btn-sm:hover{border-color:var(--accent);color:var(--accent2)}
+.report-body iframe{width:100%;border:none;min-height:500px;background:#fff;border-radius:0 0 var(--radius) var(--radius)}
+
+.section-title{text-align:center;margin-bottom:2rem}
+.section-title h2{font-size:1.4rem;font-weight:800;
+  background:linear-gradient(135deg,var(--accent2),var(--accent3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;display:inline-block}
+.section-title p{color:var(--text2);font-size:.85rem;margin-top:.3rem}
+
+.workflow-section{margin-top:2rem;margin-bottom:2rem}
+.workflow-timeline{position:relative;display:flex;flex-direction:column;gap:0}
+.wf-step{display:flex;align-items:stretch;gap:0;position:relative;min-height:110px}
+.wf-left{width:80px;display:flex;flex-direction:column;align-items:center;flex-shrink:0;position:relative}
+.wf-num{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-size:1rem;font-weight:800;color:var(--bg);position:relative;z-index:2;flex-shrink:0;
+  transition:all .4s}
+.wf-step:nth-child(1) .wf-num{background:linear-gradient(135deg,#7c5cfc,#a78bfa)}
+.wf-step:nth-child(2) .wf-num{background:linear-gradient(135deg,#22d3ee,#67e8f9)}
+.wf-step:nth-child(3) .wf-num{background:linear-gradient(135deg,#f59e0b,#fbbf24)}
+.wf-step:nth-child(4) .wf-num{background:linear-gradient(135deg,#34d399,#6ee7b7)}
+.wf-step:nth-child(5) .wf-num{background:linear-gradient(135deg,#f472b6,#f9a8d4)}
+.wf-line{width:2px;flex:1;background:linear-gradient(180deg,rgba(124,92,252,.4),rgba(124,92,252,.1));
+  margin:0 auto;min-height:20px}
+.wf-step:last-child .wf-line{display:none}
+.wf-right{flex:1;padding:0 0 1.8rem 1.2rem}
+.wf-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.2rem 1.5rem;position:relative;overflow:hidden;transition:all .3s}
+.wf-card:hover{border-color:rgba(124,92,252,.3);transform:translateX(4px);
+  box-shadow:0 4px 20px rgba(124,92,252,.1)}
+.wf-card::before{content:'';position:absolute;top:0;left:0;bottom:0;width:3px;
+  border-radius:3px 0 0 3px}
+.wf-step:nth-child(1) .wf-card::before{background:linear-gradient(180deg,#7c5cfc,#a78bfa)}
+.wf-step:nth-child(2) .wf-card::before{background:linear-gradient(180deg,#22d3ee,#67e8f9)}
+.wf-step:nth-child(3) .wf-card::before{background:linear-gradient(180deg,#f59e0b,#fbbf24)}
+.wf-step:nth-child(4) .wf-card::before{background:linear-gradient(180deg,#34d399,#6ee7b7)}
+.wf-step:nth-child(5) .wf-card::before{background:linear-gradient(180deg,#f472b6,#f9a8d4)}
+.wf-card h3{font-size:1rem;font-weight:700;color:var(--text);margin-bottom:.3rem;
+  display:flex;align-items:center;gap:.5rem}
+.wf-card h3 .wf-icon{font-size:1.1rem}
+.wf-card .wf-desc{font-size:.82rem;color:var(--text2);line-height:1.6}
+.wf-card .wf-tags{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.6rem}
+.wf-tag{font-size:.7rem;padding:.15rem .5rem;border-radius:6px;
+  background:rgba(124,92,252,.08);color:var(--accent2);border:1px solid rgba(124,92,252,.12)}
+.wf-step:nth-child(2) .wf-tag{background:rgba(34,211,238,.08);color:var(--accent3);border-color:rgba(34,211,238,.15)}
+.wf-step:nth-child(3) .wf-tag{background:rgba(245,158,11,.08);color:#fbbf24;border-color:rgba(245,158,11,.15)}
+.wf-step:nth-child(4) .wf-tag{background:rgba(52,211,153,.08);color:var(--accent4);border-color:rgba(52,211,153,.15)}
+.wf-step:nth-child(5) .wf-tag{background:rgba(244,114,182,.08);color:#f472b6;border-color:rgba(244,114,182,.15)}
+
+.tech-section{margin-bottom:2rem}
+.tech-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.8rem}
+.tech-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.2rem;transition:all .2s}
+.tech-card:hover{border-color:rgba(124,92,252,.3)}
+.tech-card h4{font-size:.9rem;color:var(--accent2);margin-bottom:.4rem;
+  display:flex;align-items:center;gap:.5rem}
+.tech-card p{font-size:.8rem;color:var(--text2);line-height:1.5}
+.tech-card .tech-badge{display:inline-flex;align-items:center;gap:.3rem;
+  font-size:.65rem;padding:.15rem .5rem;border-radius:5px;margin-top:.5rem;
+  background:rgba(52,211,153,.1);color:var(--accent4);border:1px solid rgba(52,211,153,.15)}
+
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin-bottom:2rem}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1rem;text-align:center}
+.stat-card .s-val{font-size:1.6rem;font-weight:800;
+  background:linear-gradient(135deg,var(--accent2),var(--accent3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stat-card .s-label{font-size:.75rem;color:var(--text2);margin-top:.2rem}
+
+.arch-section{margin-bottom:2rem}
+.arch-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:2rem;text-align:center}
+.arch-card h2{font-size:1.2rem;font-weight:700;color:var(--accent2);margin-bottom:1.5rem}
+.pipe{display:flex;align-items:center;justify-content:center;gap:.4rem;flex-wrap:wrap}
+.pipe-node{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:.6rem .9rem;min-width:90px;transition:all .3s}
+.pipe-node:hover{transform:translateY(-2px)}
+.pipe-node .p-label{font-size:.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:.05em}
+.pipe-node .p-name{font-size:.8rem;font-weight:600;color:var(--text);margin-top:.1rem}
+.pipe-node.highlight{border-color:var(--accent);box-shadow:var(--glow-accent)}
+.pipe-node.highlight .p-name{color:var(--accent2)}
+.pipe-arrow{color:var(--text3);font-size:1rem}
+
+footer{text-align:center;padding:2rem 1rem;color:var(--text3);font-size:.75rem;position:relative;z-index:1}
+footer a{color:var(--accent2);text-decoration:none}
+footer a:hover{text-decoration:underline}
+
+@media(max-width:768px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:100;transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .menu-btn{display:block}
+  .agent-cards{grid-template-columns:1fr}
+  .pipe{flex-direction:column}
+  .pipe-arrow{transform:rotate(90deg)}
+  .search-row{flex-direction:column}
+  .btn-primary{width:100%}
+  .tech-grid{grid-template-columns:1fr}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .wf-left{width:60px}
+  .wf-num{width:40px;height:40px;font-size:.85rem}
+}
+</style>
+</head>
+<body>
+<div class="bg-effects">
+  <div class="bg-grid"></div>
+  <div class="bg-orb o1"></div>
+  <div class="bg-orb o2"></div>
+  <div class="bg-orb o3"></div>
+</div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div class="icon">🔍</div>
+        <div>
+          <h1>ShopSight</h1>
+          <small>电商智能分析平台</small>
+        </div>
+      </div>
+    </div>
+    <button class="new-btn" onclick="newAnalysis()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="2" x2="8" y2="14"/><line x1="2" y1="8" x2="14" y2="8"/></svg>
+      新建分析
+    </button>
+    <div class="history-list" id="historyList"></div>
+    <div class="sidebar-footer">ShopSight v0.1.0 · FastAPI + Multi-Agent</div>
+  </aside>
+
+  <main class="main">
+    <div class="top-bar">
+      <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+      <span style="font-size:.9rem;font-weight:600">ShopSight</span>
+      <span class="status-badge" id="modeBadge">DEMO</span>
+      <span style="flex:1"></span>
+      <span style="font-size:.75rem;color:var(--text3)" id="taskIdDisplay"></span>
+    </div>
+
+    <div class="content">
+      <div class="content-inner">
+        <div class="hero" id="heroSection">
+          <h2>电商市场，一键洞察</h2>
+          <p>输入商品或品类，三个 AI Agent 并行分析，论坛辩论交叉验证，自动生成深度报告</p>
+          <div class="hero-tags">
+            <span class="hero-tag"><span class="dot"></span>TrendAgent 趋势分析</span>
+            <span class="hero-tag"><span class="dot"></span>ReviewAgent 评论洞察</span>
+            <span class="hero-tag"><span class="dot"></span>CompetitorAgent 竞品分析</span>
+            <span class="hero-tag"><span class="dot" style="background:var(--accent)"></span>ForumEngine 论坛辩论</span>
+          </div>
+        </div>
+
+        <div class="search-box" id="searchBox">
+          <div class="search-row">
+            <input id="queryInput" type="text" placeholder="输入商品或品类关键词，如：筋膜枪、扫地机器人..." autocomplete="off"/>
+            <button class="btn-primary" id="analyzeBtn" onclick="startAnalysis()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              开始分析
+            </button>
+          </div>
+          <div class="examples">
+            <span>快捷：</span>
+            <span class="ex-chip" onclick="fillQuery('筋膜枪')">筋膜枪</span>
+            <span class="ex-chip" onclick="fillQuery('扫地机器人')">扫地机器人</span>
+            <span class="ex-chip" onclick="fillQuery('蓝牙耳机')">蓝牙耳机</span>
+            <span class="ex-chip" onclick="fillQuery('空气炸锅')">空气炸锅</span>
+            <span class="ex-chip" onclick="fillQuery('电动牙刷')">电动牙刷</span>
+            <span class="ex-chip" onclick="fillQuery('投影仪')">投影仪</span>
+          </div>
+        </div>
+
+        <div class="agent-panel" id="agentPanel">
+          <div class="agent-title">
+            <span class="spinner" id="globalSpinner"></span>
+            <span id="agentTitleText">Agent 正在协同分析中...</span>
+          </div>
+          <div class="agent-cards">
+            <div class="agent-card idle" id="card-trend">
+              <div class="a-icon">📈</div>
+              <div class="a-name">TrendAgent</div>
+              <div class="a-desc">市场趋势 · 增长数据 · 季节性波动</div>
+              <div class="a-status">等待中</div>
+            </div>
+            <div class="agent-card idle" id="card-review">
+              <div class="a-icon">💬</div>
+              <div class="a-name">ReviewAgent</div>
+              <div class="a-desc">用户评论 · 情感分析 · 痛点挖掘</div>
+              <div class="a-status">等待中</div>
+            </div>
+            <div class="agent-card idle" id="card-competitor">
+              <div class="a-icon">⚔️</div>
+              <div class="a-name">CompetitorAgent</div>
+              <div class="a-desc">竞品格局 · 定价策略 · 差异化</div>
+              <div class="a-status">等待中</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="forum-bar" id="forumBar">
+          <span class="f-icon">🏛️</span>
+          <span>ForumEngine 论坛辩论 — Agent 交叉验证分析结论，LLM 主持人引导深入</span>
+          <span class="spinner" style="margin-left:auto"></span>
+        </div>
+
+        <div class="report-section" id="reportSection">
+          <div class="report-card">
+            <div class="report-head">
+              <h3><span>📊</span> <span id="reportTitle">分析报告</span></h3>
+              <button class="btn-sm" onclick="newAnalysis()">新建分析</button>
+            </div>
+            <div class="report-body">
+              <iframe id="reportFrame" sandbox="allow-same-origin"></iframe>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-section" id="archSection">
+          <div class="arch-card">
+            <h2>系统架构 · 分析流程</h2>
+            <div class="pipe">
+              <div class="pipe-node"><div class="p-label">输入</div><div class="p-name">用户查询</div></div>
+              <span class="pipe-arrow">→</span>
+              <div class="pipe-node highlight"><div class="p-label">调度</div><div class="p-name">Orchestrator</div></div>
+              <span class="pipe-arrow">→</span>
+              <div class="pipe-node"><div class="p-label">并行</div><div class="p-name">3× Agent</div></div>
+              <span class="pipe-arrow">⇄</span>
+              <div class="pipe-node highlight"><div class="p-label">协作</div><div class="p-name">ForumEngine</div></div>
+              <span class="pipe-arrow">→</span>
+              <div class="pipe-node"><div class="p-label">生成</div><div class="p-name">Report</div></div>
+              <span class="pipe-arrow">→</span>
+              <div class="pipe-node"><div class="p-label">输出</div><div class="p-name">分析报告</div></div>
+            </div>
+            <div class="features">
+              <div class="feat-card">
+                <h4>⚡ 多Agent并行</h4>
+                <p>Trend / Review / Competitor 三个专业Agent通过 asyncio.gather 真正并行，互不阻塞</p>
+              </div>
+              <div class="feat-card">
+                <h4>🏛️ Forum辩论</h4>
+                <p>Agent通过论坛交换观点，LLM主持人识别分歧并引导深入，避免信息茧房</p>
+              </div>
+              <div class="feat-card">
+                <h4>🛡️ 优雅降级</h4>
+                <p>任何Agent失败不影响整体，系统用已有结果继续生成报告并标注数据缺失</p>
+              </div>
+              <div class="feat-card">
+                <h4>📡 SSE实时推送</h4>
+                <p>Server-Sent Events 实时推送分析进度，每一步状态变化即时呈现</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<footer>ShopSight v0.1.0 — 多Agent电商智能分析平台 | Built with FastAPI · AsyncOpenAI · Pydantic</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const LS_KEY = 'shopsight_history';
+
+let currentAnalysis = null;
+
+function fillQuery(q) { $('queryInput').value = q; $('queryInput').focus(); }
+
+function toggleSidebar() { $('sidebar').classList.toggle('open'); }
+
+function loadHistory() {
+  const items = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+  const list = $('historyList');
+  if (!items.length) {
+    list.innerHTML = '<div style="padding:1rem;text-align:center;color:var(--text3);font-size:.8rem">暂无历史记录</div>';
+    return;
+  }
+  list.innerHTML = items.map((it, i) => `
+    <div class="history-item ${currentAnalysis?.id === it.id ? 'active' : ''}" onclick="viewHistory('${it.id}')">
+      <span class="h-icon">📊</span>
+      <span class="h-text">${escHtml(it.query)}</span>
+      <span class="h-time">${formatTime(it.ts)}</span>
+    </div>
+  `).join('');
+}
+
+function saveHistory(id, query, html) {
+  const items = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+  items.unshift({ id, query, html, ts: Date.now() });
+  if (items.length > 20) items.length = 20;
+  localStorage.setItem(LS_KEY, JSON.stringify(items));
+  loadHistory();
+}
+
+function viewHistory(id) {
+  const items = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+  const it = items.find(x => x.id === id);
+  if (!it) return;
+  currentAnalysis = it;
+  showReport(it.query, it.html);
+  loadHistory();
+}
+
+function formatTime(ts) {
+  const d = new Date(ts);
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) {
+    return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  }
+  return d.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+}
+
+function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function setCardState(agent, state, label) {
+  const map = { TrendAgent: 'trend', ReviewAgent: 'review', CompetitorAgent: 'competitor' };
+  const key = map[agent];
+  if (!key) return;
+  const card = $('card-' + key);
+  card.className = 'agent-card ' + state;
+  card.querySelector('.a-status').textContent = label;
+}
+
+function showReport(query, html) {
+  $('heroSection').style.display = 'none';
+  $('agentPanel').style.display = 'none';
+  $('forumBar').className = 'forum-bar';
+  $('archSection').style.display = 'none';
+  $('reportSection').style.display = 'block';
+  $('reportTitle').textContent = `「${query}」电商市场分析报告`;
+  const frame = $('reportFrame');
+  frame.srcdoc = html;
+  frame.onload = () => {
+    try { frame.style.height = (frame.contentDocument.body.scrollHeight + 40) + 'px'; } catch {}
+  };
+  $('analyzeBtn').disabled = false;
+}
+
+function newAnalysis() {
+  currentAnalysis = null;
+  $('heroSection').style.display = '';
+  $('agentPanel').style.display = 'none';
+  $('forumBar').className = 'forum-bar';
+  $('reportSection').style.display = 'none';
+  $('archSection').style.display = '';
+  $('analyzeBtn').disabled = false;
+  $('queryInput').value = '';
+  $('queryInput').focus();
+  $('taskIdDisplay').textContent = '';
+  ['trend', 'review', 'competitor'].forEach(k => {
+    const c = $('card-' + k);
+    c.className = 'agent-card idle';
+    c.querySelector('.a-status').textContent = '等待中';
+  });
+  loadHistory();
+}
+
+async function startAnalysis() {
+  const query = $('queryInput').value.trim();
+  if (!query) { $('queryInput').focus(); return; }
+
+  $('analyzeBtn').disabled = true;
+  $('heroSection').style.display = 'none';
+  $('reportSection').style.display = 'none';
+  $('archSection').style.display = 'none';
+  $('agentPanel').style.display = 'block';
+  $('agentTitleText').textContent = `正在分析「${query}」...`;
+  $('globalSpinner').style.display = '';
+
+  ['trend', 'review', 'competitor'].forEach(k => {
+    const c = $('card-' + k);
+    c.className = 'agent-card idle';
+    c.querySelector('.a-status').textContent = '等待中';
+  });
+
+  try {
+    const resp = await fetch('/api/analyze/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query })
+    });
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let lastEvent = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+
+      for (const line of lines) {
+        if (line.startsWith('event:')) {
+          lastEvent = line.slice(6).trim();
+        }
+        if (line.startsWith('data:')) {
+          try {
+            const data = JSON.parse(line.slice(5).trim());
+            handleSSE(lastEvent, data, query);
+          } catch {}
+        }
+      }
+    }
+  } catch (err) {
+    $('agentTitleText').textContent = '分析失败: ' + err.message;
+    $('globalSpinner').style.display = 'none';
+    $('analyzeBtn').disabled = false;
+  }
+}
+
+function handleSSE(evt, data, query) {
+  if (evt === 'started') {
+    $('taskIdDisplay').textContent = data.task_id?.slice(0, 8) || '';
+    setCardState('TrendAgent', 'running', '分析中...');
+    setCardState('ReviewAgent', 'running', '分析中...');
+    setCardState('CompetitorAgent', 'running', '分析中...');
+  }
+
+  if (evt === 'agent_started') {
+    setCardState(data.agent, 'running', '分析中...');
+  }
+
+  if (evt === 'agent_completed') {
+    setCardState(data.agent, 'done', '完成 ✓');
+  }
+
+  if (evt === 'report_generating') {
+    $('forumBar').className = 'forum-bar visible';
+    $('agentTitleText').textContent = '正在生成分析报告...';
+    setTimeout(() => { $('forumBar').className = 'forum-bar'; }, 3000);
+  }
+
+  if (evt === 'completed' && data.html) {
+    $('globalSpinner').style.display = 'none';
+    $('agentTitleText').textContent = `「${query}」分析完成`;
+    $('agentPanel').style.display = 'none';
+
+    const id = data.task_id || ('t-' + Date.now());
+    currentAnalysis = { id, query, html: data.html, ts: Date.now() };
+    saveHistory(id, query, data.html);
+    showReport(query, data.html);
+  }
+
+  if (evt === 'error') {
+    $('globalSpinner').style.display = 'none';
+    $('agentTitleText').textContent = '分析出错: ' + (data.message || '未知错误');
+    $('analyzeBtn').disabled = false;
+  }
+}
+
+$('queryInput').addEventListener('keydown', e => { if (e.key === 'Enter') startAnalysis(); });
+
+(async function init() {
+  loadHistory();
+  try {
+    const r = await fetch('/api/health');
+    const d = await r.json();
+    $('modeBadge').textContent = d.demo_mode ? 'DEMO' : 'LIVE';
+    $('modeBadge').style.borderColor = d.demo_mode ? 'var(--warn)' : 'var(--accent4)';
+    $('modeBadge').style.color = d.demo_mode ? 'var(--warn)' : 'var(--accent4)';
+  } catch {}
+})();
+</script>
+</body>
+</html>

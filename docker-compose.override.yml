@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  shopsight:
+    environment:
+      - DEBUG=true
+    volumes:
+      - ./app:/app/app
+      - ./static:/app/static
+
+  redis:
+    command: redis-server --appendonly yes
+
+  qdrant:
+    environment:
+      - QDRANT__SERVICE__GRPC_PORT=6334
